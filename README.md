@@ -1,35 +1,53 @@
 # Full Page Screenshot
 
-Minimal Manifest V3 Chrome extension that captures a full-page PNG of the current tab and downloads it automatically.
+Capture a full-page PNG of the current Chrome tab with one click or a keyboard shortcut.
 
-Click the toolbar icon, or press the shortcut, to capture. The file is saved as `<hostname>-<YYYYMMDD-HHMMSS>.png` (local time). If the tab has no hostname, the name starts with `page`.
+## Features
 
-## Load unpacked
+- Full-page capture of the active tab, including content below the fold
+- Toolbar click or keyboard shortcut
+- Automatic download named `<hostname>-<YYYYMMDD-HHMMSS>.png` (local time)
+- Manifest V3, no build step — load the folder unpacked
+
+## Quick Install
+
+### Option A: GitHub Release ZIP
+
+1. Download `chrome-fullpage-screenshot-v1.0.0.zip` from [GitHub Releases](https://github.com/roy-law/chrome-fullpage-screenshot/releases).
+2. Unzip it.
+3. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the unzipped folder (the one that contains `manifest.json`).
+
+### Option B: git clone
+
+```bash
+git clone https://github.com/roy-law/chrome-fullpage-screenshot.git
+```
 
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked**.
-4. Select this folder (the one that contains `manifest.json`).
+4. Select the cloned `chrome-fullpage-screenshot` folder.
 
-## Shortcut
+## Keyboard Shortcut
 
-Default: **Ctrl+Shift+S** (Windows/Linux) or **Command+Shift+S** (macOS).
+- **macOS:** `Command+Shift+S`
+- **Windows/Linux:** `Ctrl+Shift+S`
 
-To change it, open `chrome://extensions/shortcuts`.
-
-## Debugging banner
-
-Chrome may show a **started debugging this browser** banner while a capture runs. The extension uses the Chrome DevTools Protocol (`chrome.debugger`) to measure the full page and take a screenshot beyond the visible viewport. Chrome displays that banner whenever a debugger is attached. The extension detaches as soon as the capture finishes.
+Change the shortcut at `chrome://extensions/shortcuts`. Clicking the toolbar icon also captures.
 
 ## Permissions
 
-- **debugger** — attach to the active tab, read layout metrics, and capture the full page via the DevTools Protocol.
-- **downloads** — save the PNG without a save dialog.
-- **activeTab** — access the current tab only after you click the icon or use the shortcut.
+- **debugger** — Measures the full page and captures it with Chrome’s DevTools Protocol. Chrome may show a **started debugging this browser** banner while a capture runs; the extension detaches as soon as the capture finishes.
+- **downloads** — Saves the PNG to your downloads folder without a save dialog.
+- **activeTab** — Accesses the current tab only after you click the icon or use the shortcut.
 
 ## Known limits
 
-- Very tall pages are clamped to **16384 CSS pixels** of height so the capture stays within a practical size.
-- Restricted pages cannot be captured: `chrome://`, `chrome-extension://`, `edge://`, `about:`, `view-source:`, and the Chrome Web Store (`chromewebstore.google.com` and `chrome.google.com/webstore`). The toolbar badge briefly shows a red `!`.
-- Sticky headers, lazy-loaded images, and content that only appears after scrolling may be missing or repeated, because the page is captured in one pass without scrolling.
+- Very tall pages are clamped to **16384 CSS pixels** of height.
+- Restricted pages cannot be captured: `chrome://`, `chrome-extension://`, `edge://`, `about:`, `view-source:`, and the Chrome Web Store. The toolbar badge briefly shows a red `!`.
+- Sticky headers, lazy-loaded images, and content that appears only after scrolling may be missing or repeated, because the page is captured in one pass without scrolling.
 - If another debugger is already attached to the tab, capture fails and the badge shows `!`.
+
+## License
+
+[MIT](LICENSE) © 2026 Roy Law
