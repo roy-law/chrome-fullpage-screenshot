@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crop screenshot</title>
+    <link rel="stylesheet" href="editor.css" />
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="toolbar-brand">
+        <strong>Full Page Screenshot</strong>
+        <span id="meta" class="meta">Loading capture…</span>
+      </div>
+      <div class="toolbar-actions">
+        <button id="save-selection" type="button" disabled>Save Selection (PNG)</button>
+        <button id="copy-selection" type="button" disabled>Copy Selection</button>
+        <button id="save-full" type="button" disabled>Save Full Page</button>
+        <button id="clear-selection" type="button" disabled>Clear Selection</button>
+        <button id="zoom-toggle" type="button" disabled>100%</button>
+      </div>
+    </header>
+
+    <p id="status" class="status" hidden></p>
+
+    <main id="stage" class="stage" hidden>
+      <div id="wrap" class="wrap fit">
+        <img id="shot" alt="Full-page screenshot" draggable="false" />
+        <div id="overlay" class="overlay">
+          <div id="dim-top" class="dim"></div>
+          <div id="dim-left" class="dim"></div>
+          <div id="dim-right" class="dim"></div>
+          <div id="dim-bottom" class="dim"></div>
+          <div id="selection" class="selection" hidden>
+            <span class="handle" data-handle="nw"></span>
+            <span class="handle" data-handle="n"></span>
+            <span class="handle" data-handle="ne"></span>
+            <span class="handle" data-handle="e"></span>
+            <span class="handle" data-handle="se"></span>
+            <span class="handle" data-handle="s"></span>
+            <span class="handle" data-handle="sw"></span>
+            <span class="handle" data-handle="w"></span>
+            <div id="readout" class="readout"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section id="error" class="error" hidden>
+      <h1>Capture unavailable</h1>
+      <p id="error-text">This screenshot is missing or has expired. Capture the page again.</p>
+    </section>
+
+    <script src="editor.js"></script>
+  </body>
+</html>

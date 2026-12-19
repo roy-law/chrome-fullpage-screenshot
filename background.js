@@ -3,6 +3,12 @@ const BADGE_ERROR_MS = 3000;
 const capturingTabIds = new Set();
 const badgeTimers = new Map();
 
+const DB_NAME = "fullpage-screenshot";
+const DB_VERSION = 1;
+const STORE_NAME = "captures";
+const MAX_STORED_CAPTURES = 5;
+const MAX_CAPTURE_AGE_MS = 24 * 60 * 60 * 1000;
+
 const RESTRICTED_PREFIXES = [
   "chrome://",
   "chrome-extension://",
@@ -83,11 +89,25 @@ async function captureFullPage(tab) {
         throw new Error("Page.captureScreenshot returned no image data.");
       }
 
-      const filename = `${sanitizeHostname(url)}-${formatLocalTimestamp(new Date())}.png`;
-      await chrome.downloads.download({
-        url: `data:image/png;base64,${screenshot.data}`,
-        filename,
-        saveAs: false,
+      const hostname = sanitizeHostname(url);
+      const timestamp = formatLocalTimestamp(new Date());
+      const blob = base64ToBlob(screenshot.data, "image/png");
+      const pixels = await readImageSize(blob, width, height);
+      const captureId = crypto.randomUUID();
+
+      await saveCapture({
+        id: captureId,
+        blob,
+        hostname,
+        timestamp,
+        width: pixels.width,
+        height: pixels.height,
+        createdAt: Date.now(),
+      });
+      await pruneCaptures();
+
+      await chrome.tabs.create({
+        url: chrome.runtime.getURL(`editor.html?id=${encodeURIComponent(captureId)}`),
       });
 
       await clearBadge(tab.id);
@@ -151,6 +171,86 @@ function formatLocalTimestamp(date) {
     `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
     `-${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
   );
+}
+
+function base64ToBlob(base64, type) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  const chunk = 0x8000;
+  for (let offset = 0; offset < binary.length; offset += chunk) {
+    const slice = binary.slice(offset, offset + chunk);
+    for (let i = 0; i < slice.length; i += 1) {
+      bytes[offset + i] = slice.charCodeAt(i);
+    }
+  }
+  return new Blob([bytes], { type });
+}
+
+async function readImageSize(blob, fallbackWidth, fallbackHeight) {
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return { width: fallbackWidth, height: fallbackHeight };
+  }
+}
+
+function openCaptureDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+        store.createIndex("createdAt", "createdAt");
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function idbRequest(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveCapture(record) {
+  const db = await openCaptureDb();
+  try {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    await idbRequest(tx.objectStore(STORE_NAME).put(record));
+  } finally {
+    db.close();
+  }
+}
+
+async function pruneCaptures() {
+  const db = await openCaptureDb();
+  try {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const store = tx.objectStore(STORE_NAME);
+    const records = await idbRequest(store.getAll());
+    const now = Date.now();
+    records.sort((a, b) => b.createdAt - a.createdAt);
+
+    const keepIds = new Set(
+      records
+        .filter((record) => now - record.createdAt <= MAX_CAPTURE_AGE_MS)
+        .slice(0, MAX_STORED_CAPTURES)
+        .map((record) => record.id)
+    );
+
+    await Promise.all(
+      records.filter((record) => !keepIds.has(record.id)).map((record) => idbRequest(store.delete(record.id)))
+    );
+  } finally {
+    db.close();
+  }
 }
 
 async function showProgressBadge(tabId) {
